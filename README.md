@@ -1,4 +1,4 @@
-# DibujoTécnicoGCJ® — Versión 13
+# DibujoTécnicoGCJ® — Versión 14
 regla desde borde
 compás
 escuadra
@@ -8,3 +8,4 @@ texto
 exportable en JPG, PDF y PNG con y sin rejilla 
 referenciando a cortes de trazado
 cambio de nombre a GCJ
+color verde en menú principal
