@@ -126,6 +126,8 @@
   .dropitem:not(:last-child){ border-bottom:1px solid rgba(201,154,60,0.14); }
   .dropitem svg{ width:19px; height:19px; stroke:currentColor; fill:none; flex:0 0 auto; }
   .dropitem input[type="checkbox"]{ width:16px; height:16px; flex:0 0 auto; accent-color:var(--brass); }
+  .dropitem.danger{ color:var(--danger); }
+  .dropitem:disabled{ opacity:0.38; pointer-events:none; }
   .dropitem.active{ color:var(--brass-bright); background:rgba(201,154,60,0.14); }
   .dropitem:active{ background:rgba(201,154,60,0.2); }
   .dropitem.custom input[type="color"]{
@@ -156,6 +158,19 @@
     pointer-events:none; text-align:center; max-width:88%;
     font-family:'Inter',sans-serif;
   }
+  #imgBar, #moveBar{
+    position:absolute; left:50%; bottom:14px; transform:translateX(-50%);
+    display:none; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;
+    max-width:94%; z-index:6;
+  }
+  #imgBar button, #moveBar button{
+    font-family:'Inter',sans-serif; font-size:13px; color:var(--text);
+    background:rgba(10,28,48,0.92); border:1px solid var(--panel-border);
+    padding:11px 15px; border-radius:22px; min-height:44px; cursor:pointer;
+  }
+  #imgBar button:active, #moveBar button:active{ transform:scale(0.96); }
+  #imgBar button.primary, #moveBar button.primary{ color:#0a1e35; background:var(--brass-bright); border-color:var(--brass-bright); font-weight:600; }
+  #imgBar button.danger{ color:var(--danger); }
 </style>
 </head>
 <body>
@@ -173,6 +188,15 @@
   <div id="canvasWrap">
     <canvas id="c"></canvas>
     <div id="hint"></div>
+    <div id="imgBar">
+      <button id="imgAddBtn" type="button">＋ Añadir imagen</button>
+      <button id="imgFixBtn" type="button" class="primary" style="display:none">✓ Fijar</button>
+      <button id="imgDelBtn" type="button" class="danger" style="display:none">Quitar</button>
+    </div>
+    <input type="file" id="imgFile" accept="image/*" style="display:none">
+    <div id="moveBar">
+      <button id="moveSnapBtn" type="button" class="primary">▦ Ajustar a Cuadrícula: Sí</button>
+    </div>
   </div>
 
   <footer>
@@ -187,10 +211,12 @@
         <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v1"/></svg>
         <span id="keepLabel">Amplitud</span>
       </button>
-      <button class="tool" data-tool="eraser" title="Borrador">
-        <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13l-7 7H7l-4-4a2 2 0 0 1 0-2.8L13 3.4a2 2 0 0 1 2.8 0l4.3 4.3a2 2 0 0 1 0 2.8L15 15.5"/><path d="M9 20h11"/></svg>
-        <span>Borrar</span>
-      </button>
+      <div class="dropdown">
+        <button class="tool dropbtn" id="eraseDropBtn" title="Borrar">
+          <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13l-7 7H7l-4-4a2 2 0 0 1 0-2.8L13 3.4a2 2 0 0 1 2.8 0l4.3 4.3a2 2 0 0 1 0 2.8L15 15.5"/><path d="M9 20h11"/></svg>
+          <span>Borrar</span>
+        </button>
+      </div>
     </div>
     <div class="divider"></div>
     <div class="toolgroup">
@@ -212,25 +238,25 @@
     </div>
     <div class="divider"></div>
     <div class="toolgroup">
-      <button class="tool" id="undoBtn" title="Deshacer">
-        <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h11a5 5 0 0 1 0 10h-2"/><path d="M8 5L3 10l5 5"/></svg>
-        <span>Deshacer</span>
-      </button>
-      <button class="tool" id="redoBtn" title="Rehacer">
-        <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10H10a5 5 0 0 0 0 10h2"/><path d="M16 5l5 5-5 5"/></svg>
-        <span>Rehacer</span>
-      </button>
+      <div class="dropdown">
+        <button class="tool dropbtn" id="historyDropBtn" title="Deshacer y rehacer">
+          <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h11a5 5 0 0 1 0 10h-2"/><path d="M8 5L3 10l5 5"/></svg>
+          <span>Historial</span>
+        </button>
+      </div>
     </div>
     <div class="divider"></div>
     <div class="toolgroup">
-      <button class="tool danger" id="clearBtn" title="Limpiar todo">
-        <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
-        <span>Limpiar</span>
-      </button>
       <div class="dropdown">
-        <button class="tool dropbtn" id="exportDropBtn" title="Exportar">
-          <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>
-          <span>Exportar</span>
+        <button class="tool dropbtn" id="fileDropBtn" title="Archivo">
+          <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17.5h6"/></svg>
+          <span>Archivo</span>
+        </button>
+      </div>
+      <div class="dropdown">
+        <button class="tool dropbtn" id="exportDropBtn" title="Imagen">
+          <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>
+          <span>Imagen</span>
         </button>
       </div>
     </div>
@@ -268,10 +294,6 @@
       <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="8" width="19" height="8" rx="1" transform="rotate(-18 12 12)"/><path d="M6 9l1 2M9 8l1 2.2M12 7l1 2.4M15 6l1 2.6" transform="rotate(-18 12 12)"/></svg>
       <span>Regla</span>
     </button>
-    <button class="dropitem" data-tool="compass">
-      <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.6"/><path d="M12 6.6L5 20M12 6.6L17 20"/><path d="M9.3 15h2.2"/></svg>
-      <span>Compás</span>
-    </button>
     <button class="dropitem" data-tool="escuadra">
       <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 20L4 4Z"/></svg>
       <span>Escuadra</span>
@@ -280,13 +302,33 @@
       <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20L21 20L21 5Z"/></svg>
       <span>Cartabón</span>
     </button>
+    <button class="dropitem" data-tool="compass">
+      <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.6"/><path d="M12 6.6L5 20M12 6.6L17 20"/><path d="M9.3 15h2.2"/></svg>
+      <span>Compás</span>
+    </button>
     <button class="dropitem" data-tool="transportador">
       <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16a8 8 0 0 1 16 0"/><path d="M4 16h16"/><path d="M12 8v2M7.8 9.2l1 1.7M16.2 9.2l-1 1.7"/></svg>
       <span>Goniómetro</span>
     </button>
+    <button class="dropitem" data-tool="punto">
+      <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke-width="1.4"/></svg>
+      <span>Punto</span>
+    </button>
     <button class="dropitem" data-tool="texto">
       <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>
       <span>Texto</span>
+    </button>
+    <button class="dropitem" data-tool="paralela">
+      <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9L19 4"/><path d="M5 20L21 15"/><path d="M12 6.5v10" stroke-dasharray="1.5 2.5" stroke-width="1.2"/></svg>
+      <span>Paralela</span>
+    </button>
+    <button class="dropitem" data-tool="perpendicular">
+      <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19L21 19"/><path d="M12 4v15"/><path d="M12 15h4v4"/></svg>
+      <span>Perpendicular</span>
+    </button>
+    <button class="dropitem" data-tool="desplazar">
+      <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><path d="M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>
+      <span>Desplazamiento</span>
     </button>
   </div>
 
@@ -332,6 +374,10 @@
   </div>
 
   <div class="dropmenu" id="exportMenu">
+    <button class="dropitem" data-tool="imagen">
+      <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/><path d="M19 2v4M17 4h4" stroke-width="1.6"/></svg>
+      <span>Añadir imagen</span>
+    </button>
     <label class="dropitem" id="exportGridToggle">
       <input type="checkbox" id="exportGridChk" checked>
       <span>Incluir cuadrícula</span>
@@ -349,6 +395,39 @@
       <span>Exportar PDF</span>
     </button>
   </div>
+
+  <div class="dropmenu" id="fileMenu">
+    <button class="dropitem" data-file="open">
+      <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+      <span>Abrir proyecto (.jgc)</span>
+    </button>
+    <button class="dropitem" data-file="save">
+      <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>
+      <span>Guardar proyecto (.jgc)</span>
+    </button>
+  </div>
+  <div class="dropmenu" id="eraseMenu">
+    <button class="dropitem" data-tool="eraser">
+      <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13l-7 7H7l-4-4a2 2 0 0 1 0-2.8L13 3.4a2 2 0 0 1 2.8 0l4.3 4.3a2 2 0 0 1 0 2.8L15 15.5"/><path d="M9 20h11"/></svg>
+      <span>Borrador</span>
+    </button>
+    <button class="dropitem danger" id="clearBtn">
+      <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
+      <span>Limpiar todo</span>
+    </button>
+  </div>
+
+  <div class="dropmenu" id="historyMenu">
+    <button class="dropitem" id="undoBtn">
+      <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h11a5 5 0 0 1 0 10h-2"/><path d="M8 5L3 10l5 5"/></svg>
+      <span>Deshacer</span>
+    </button>
+    <button class="dropitem" id="redoBtn">
+      <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10H10a5 5 0 0 0 0 10h2"/><path d="M16 5l5 5-5 5"/></svg>
+      <span>Rehacer</span>
+    </button>
+  </div>
+  <input type="file" id="jgcFile" style="display:none">
 </div>
 
 <script>
@@ -405,6 +484,23 @@
   let tStart = performance.now();
   let compassCenter = null; // pivot already "pinchado", waiting for the arc drag
   let rulerPoints = [];     // 0, 1 or 2 points placed to define where the ruler sits
+  // herramientas "de referencia": eligen primero una recta ya dibujada y trazan una nueva respecto a ella
+  const REF_TOOLS = {
+    paralela:      { rot:0,         noun:'paralela' },
+    perpendicular: { rot:Math.PI/2, noun:'perpendicular' }
+  };
+  function isRefTool(){ return !!REF_TOOLS[tool]; }
+  // unit direction of the line to trace: the reference's direction, rotated by the tool's angle (0° / 90°)
+  function refUnit(){
+    const dx=parallelRef.b.x-parallelRef.a.x, dy=parallelRef.b.y-parallelRef.a.y;
+    const len=Math.hypot(dx,dy)||1;
+    const ux=dx/len, uy=dy/len, r=REF_TOOLS[tool].rot;
+    return { ux:ux*Math.cos(r)-uy*Math.sin(r), uy:ux*Math.sin(r)+uy*Math.cos(r), len };
+  }
+  let parallelRef = null;   // paralela: reference line {a,b} picked in step 1 (copied, so undo/erase can't break it)
+  let angleBase = null;     // escuadra/cartabón: base de apoyo {angle, ref} — ref = copy of the chosen line, or null for the horizontal
+  function baseUsed(){ return !!(ANGLE_TOOLS[tool] && ANGLE_TOOLS[tool].useBase); }
+  let parallelHover = -1;   // paralela: index of the line currently under the pointer in step 1
   let vertexPoint = null;   // pivot already "pinchado" for escuadra/cartabón, waiting for the trace
   let savedRadius = null;   // last aperture (radius) used by the compass, available to reuse
   let keepAperture = false; // when true, new pivots reuse savedRadius instead of a fresh one
@@ -417,8 +513,8 @@
 
   // angled drafting tools: each locks the trace direction to fixed steps from the vertex, like the real instrument
   const ANGLE_TOOLS = {
-    escuadra: { step: Math.PI/4, label:'la escuadra (pasos de 45°)' },
-    cartabon: { step: Math.PI/6, label:'el cartabón (pasos de 30°)' }
+    escuadra: { step: Math.PI/4, label:'la escuadra (pasos de 45°)', useBase:true, noun:'la escuadra', apo:'apoyada', de:'de la escuadra', angles:'45° o 90°' },
+    cartabon: { step: Math.PI/6, label:'el cartabón (pasos de 30°)', useBase:true, noun:'el cartabón', apo:'apoyado', de:'del cartabón', angles:'30°, 60° o 90°' } // useBase: first rest it on an existing line; angles count from that line
   };
 
   const HINTS = {
@@ -426,6 +522,9 @@
     ruler1: 'Paso 1 de 4 · Toca el primer punto de la regla.',
     ruler2: 'Paso 2 de 4 · Toca el segundo punto para fijar la dirección.',
     rulerTrace: 'Paso 3 y 4 de 4 · Toca dónde empieza el trazo y arrastra hasta dónde termina.',
+    paral1: 'Paso 1 de 4 · Toca una recta ya dibujada para tomarla como referencia.',
+    paral2: 'Paso 2 de 4 · Toca el punto por donde quieres trazar la paralela.',
+    paralTrace: 'Paso 3 y 4 de 4 · Toca dónde empieza el trazo (sobre la paralela) y arrastra hasta dónde termina.',
     compassCenter: 'Paso 1 de 3 · Toca el punto donde pinchar el compás.',
     compassArc: 'Paso 2 y 3 de 3 · Toca dónde empieza el trazo y arrastra hasta dónde termina.',
     goni1: 'Paso 1 de 4 · Toca el vértice del ángulo.',
@@ -433,7 +532,8 @@
     goni3: 'Paso 3 de 4 · Toca el punto final del ángulo.',
     goni4: 'Paso 4 de 4 · Toca dónde termina el trazo para dibujarlo.',
     texto: 'Toca el papel para escribir una nota. Toca un texto ya puesto para editarlo.',
-    eraser: 'Toca una línea, círculo, arco o texto para borrarlo.'
+    punto: 'Toca el papel para marcar un punto: engancha a cruces, extremos y cuadrícula. Puedes arrastrar antes de soltar para colocarlo con precisión.',
+    eraser: 'Toca una línea, círculo, arco, punto o texto para borrarlo.'
   };
   function setHint(){
     if (tool==='compass'){
@@ -448,11 +548,29 @@
       }
     } else if (tool==='ruler'){
       hint.textContent = rulerPoints.length===0 ? HINTS.ruler1 : (rulerPoints.length===1 ? HINTS.ruler2 : HINTS.rulerTrace);
+    } else if (tool==='desplazar'){
+      hint.textContent = 'Toca y arrastra un trazado, círculo, punto o texto para recolocarlo. Con «Ajustar a Cuadrícula: Sí» su extremo, centro o ancla cae sobre un nodo de la cuadrícula.';
+    } else if (tool==='imagen'){
+      hint.textContent = imgEdit
+        ? 'Esquinas: escalan manteniendo proporción · Bordes: estiran · Dentro: mueve. Pulsa Fijar al terminar.'
+        : 'Elige «Añadir imagen» en el menú Imagen (o el botón de abajo), o toca una imagen ya colocada para ajustarla.';
+    } else if (isRefTool()){
+      const n = REF_TOOLS[tool].noun;
+      hint.textContent = !parallelRef ? HINTS.paral1
+        : (rulerPoints.length<2 ? `Paso 2 de 4 · Toca el punto por donde quieres trazar la ${n}.`
+        : `Paso 3 y 4 de 4 · Toca dónde empieza el trazo (sobre la ${n}) y arrastra hasta dónde termina.`);
     } else if (tool==='transportador'){
       if (!protractorState) hint.textContent = HINTS.goni1;
       else if (protractorState.baseAngle===undefined) hint.textContent = HINTS.goni2;
       else if (protractorState.targetAngle===undefined) hint.textContent = HINTS.goni3;
       else hint.textContent = HINTS.goni4;
+    } else if (baseUsed() && !angleBase){
+      hint.textContent = 'Paso 1 de 4 · Toca una recta ya dibujada como base de apoyo (si tocas el papel vacío, se usa la horizontal).';
+    } else if (baseUsed()){
+      const onWhat = angleBase.ref ? 'la recta elegida' : 'la horizontal';
+      hint.textContent = !vertexPoint
+        ? `Paso 2 de 4 · Toca dónde pinchar ${ANGLE_TOOLS[tool].noun}, ${ANGLE_TOOLS[tool].apo} en ${onWhat}.`
+        : `Paso 3 y 4 de 4 · Toca dónde empieza el trazo y arrastra hasta dónde termina (${ANGLE_TOOLS[tool].angles} respecto a ${onWhat}).`;
     } else if (ANGLE_TOOLS[tool]){
       hint.textContent = !vertexPoint
         ? `Paso 1 de 3 · Toca dónde pinchar ${ANGLE_TOOLS[tool].label}.`
@@ -596,6 +714,7 @@
     const pts=[];
     shapes.forEach(s=>{
       if (s.type==='line'){ pts.push(s.a, s.b); }
+      else if (s.type==='point'){ pts.push(s.p); }
       else if (s.type==='circle'){
         pts.push(s.c);
         pts.push({x:s.c.x+s.r,y:s.c.y},{x:s.c.x-s.r,y:s.c.y},{x:s.c.x,y:s.c.y+s.r},{x:s.c.x,y:s.c.y-s.r});
@@ -628,8 +747,8 @@
     hIndex = history.length-1;
     updateUndoRedo();
   }
-  function undo(){ if (hIndex>0){ hIndex--; shapes=JSON.parse(JSON.stringify(history[hIndex])); draw(); updateUndoRedo(); } }
-  function redo(){ if (hIndex<history.length-1){ hIndex++; shapes=JSON.parse(JSON.stringify(history[hIndex])); draw(); updateUndoRedo(); } }
+  function undo(){ imgEdit=null; updateImgBar(); if (hIndex>0){ hIndex--; shapes=JSON.parse(JSON.stringify(history[hIndex])); draw(); updateUndoRedo(); } }
+  function redo(){ imgEdit=null; updateImgBar(); if (hIndex<history.length-1){ hIndex++; shapes=JSON.parse(JSON.stringify(history[hIndex])); draw(); updateUndoRedo(); } }
   function updateUndoRedo(){
     document.getElementById('undoBtn').disabled = hIndex<=0;
     document.getElementById('redoBtn').disabled = hIndex>=history.length-1;
@@ -652,6 +771,212 @@
     }
     ctx.restore();
   }
+
+  // ---------- imagen: insert a picture under the drawing, resize/move it, then draw on top ----------
+  // Shapes only keep a light reference {type:'image', id, x, y, w, h}; the pixels live in IMAGES,
+  // so undo/redo (which deep-copies the shapes) stays fast even with big photos.
+  const IMAGES = {};
+  const IMAGE_SRC = {};          // id -> data: URL of the picture, kept so the project can be saved to .jgc
+  let imgSeq = 0;
+  let imgEdit = null;            // { shape, orig, isNew } while an image shows its handles
+  const IMG_MIN = 24;            // smallest side, in world units
+  const IMG_MAX_SIDE = 2600;     // bigger photos are downscaled once on import (memory)
+
+  const imgBar = document.getElementById('imgBar');
+  const imgFile = document.getElementById('imgFile');
+  const imgFixBtn = document.getElementById('imgFixBtn');
+  const imgDelBtn = document.getElementById('imgDelBtn');
+  function updateImgBar(){
+    imgBar.style.display = (tool==='imagen') ? 'flex' : 'none';
+    moveBar.style.display = (tool==='desplazar') ? 'flex' : 'none';
+    imgFixBtn.style.display = imgDelBtn.style.display = imgEdit ? '' : 'none';
+  }
+  function imageAt(p){
+    for (let i=shapes.length-1; i>=0; i--){
+      const s=shapes[i];
+      if (s.type==='image' && p.x>=s.x && p.x<=s.x+s.w && p.y>=s.y && p.y<=s.y+s.h) return s;
+    }
+    return null;
+  }
+  function beginImageEdit(s){
+    imgEdit = { shape:s, orig:JSON.stringify(s), isNew:false };
+    updateImgBar(); setHint(); draw();
+  }
+  function finishImageEdit(){            // "Fijar": leave it where it is and go back to drawing
+    if (!imgEdit) return;
+    const { shape, orig, isNew } = imgEdit;
+    imgEdit = null;
+    if (isNew || JSON.stringify(shape)!==orig) pushHistory();
+    updateImgBar(); setHint(); draw();
+  }
+  function removeImageEdit(){
+    if (!imgEdit) return;
+    const { shape, isNew } = imgEdit;
+    imgEdit = null;
+    const i = shapes.indexOf(shape); if (i>=0) shapes.splice(i,1);
+    if (!isNew) pushHistory();
+    updateImgBar(); setHint(); draw();
+  }
+  function addImageFromElement(im, src){
+    let el = im, nw = im.naturalWidth || im.width, nh = im.naturalHeight || im.height;
+    if (!nw || !nh){ flash('La imagen está vacía o no es válida.'); return; }
+    const m = Math.max(nw,nh);
+    if (m > IMG_MAX_SIDE){
+      const k = IMG_MAX_SIDE/m, cv = document.createElement('canvas');
+      cv.width = Math.round(nw*k); cv.height = Math.round(nh*k);
+      cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+      el = cv; nw = cv.width; nh = cv.height;
+      src = cv.toDataURL(/^data:image\/png/i.test(src||'') ? 'image/png' : 'image/jpeg', 0.92);
+    }
+    if (!src){
+      try { const cv = document.createElement('canvas'); cv.width=nw; cv.height=nh; cv.getContext('2d').drawImage(im,0,0); src = cv.toDataURL('image/png'); } catch(e){}
+    }
+    if (imgEdit) finishImageEdit();
+    const id = 'img'+(++imgSeq)+'_'+Date.now();
+    IMAGES[id] = el;
+    IMAGE_SRC[id] = src;
+    // centred in what you are looking at, covering up to 70% of the view, same proportions as the picture
+    const vr = getVisibleWorldRect();
+    const k = Math.min((vr.x1-vr.x0)*0.7/nw, (vr.y1-vr.y0)*0.7/nh);
+    const w = nw*k, h = nh*k;
+    const shape = { type:'image', id, x:(vr.x0+vr.x1)/2-w/2, y:(vr.y0+vr.y1)/2-h/2, w, h };
+    shapes.push(shape);
+    imgEdit = { shape, orig:null, isNew:true };
+    updateImgBar(); setHint(); draw();
+  }
+  function openImagePicker(){ imgFile.click(); }
+  imgFile.addEventListener('change', ()=>{
+    const f = imgFile.files && imgFile.files[0];
+    imgFile.value = '';                   // lets you pick the same file again later
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onerror = ()=>{ flash('No se pudo leer el archivo.'); };
+    reader.onload = ()=>{
+      const im = new Image();
+      im.onerror = ()=>{ flash('No se pudo abrir esa imagen · prueba con JPG o PNG.'); };
+      im.onload = ()=> addImageFromElement(im, reader.result);
+      im.src = reader.result;             // data: URL (blob: URLs are not reliable in this environment)
+    };
+    reader.readAsDataURL(f);
+  });
+  document.getElementById('imgAddBtn').addEventListener('click', openImagePicker);
+  imgFixBtn.addEventListener('click', finishImageEdit);
+  imgDelBtn.addEventListener('click', removeImageEdit);
+
+  // which handle of the selected image is under the pointer: corners scale proportionally,
+  // borders stretch one side (the whole border works, not only its middle), inside moves it
+  function imgHandleAt(p){
+    const s = imgEdit.shape, k = 1/view.scale;
+    const L=s.x, R=s.x+s.w, T=s.y, B=s.y+s.h;
+    const cr = 24*k;
+    const corners = { nw:[L,T], ne:[R,T], se:[R,B], sw:[L,B] };
+    for (const h in corners){ if (Math.hypot(p.x-corners[h][0], p.y-corners[h][1]) <= cr) return h; }
+    const er = Math.min(18*k, s.w*0.25, s.h*0.25);
+    const inX = p.x>=L-er && p.x<=R+er, inY = p.y>=T-er && p.y<=B+er;
+    let best=null, bd=er;
+    if (inX && Math.abs(p.y-T)<=bd){ best='n'; bd=Math.abs(p.y-T); }
+    if (inX && Math.abs(p.y-B)<bd){ best='s'; bd=Math.abs(p.y-B); }
+    if (inY && Math.abs(p.x-L)<bd){ best='w'; bd=Math.abs(p.x-L); }
+    if (inY && Math.abs(p.x-R)<bd){ best='e'; bd=Math.abs(p.x-R); }
+    return best;
+  }
+  function applyImageResize(d, raw){
+    const s = imgEdit.shape, r = d.r0;
+    const p = { x:raw.x-d.off.x, y:raw.y-d.off.y };       // keep the grab offset so the handle doesn't jump
+    const L=r.x, R=r.x+r.w, T=r.y, B=r.y+r.h;
+    let x=L, y=T, w=r.w, h=r.h;
+    if (d.h.length===2){                                   // corner: proportional, opposite corner stays put
+      const west = d.h.includes('w'), north = d.h.includes('n');
+      const ax = west?R:L, ay = north?B:T, cx = west?L:R, cy = north?T:B;
+      const vx=cx-ax, vy=cy-ay;
+      let k = ((p.x-ax)*vx + (p.y-ay)*vy) / (vx*vx+vy*vy);
+      k = Math.max(k, IMG_MIN/r.w, IMG_MIN/r.h);
+      w = r.w*k; h = r.h*k;
+      x = west ? R-w : L;
+      y = north ? B-h : T;
+    } else if (d.h==='e'){ w = Math.max(IMG_MIN, p.x-L); }
+    else if (d.h==='w'){ x = Math.min(p.x, R-IMG_MIN); w = R-x; }
+    else if (d.h==='s'){ h = Math.max(IMG_MIN, p.y-T); }
+    else if (d.h==='n'){ y = Math.min(p.y, B-IMG_MIN); h = B-y; }
+    s.x=x; s.y=y; s.w=w; s.h=h;
+  }
+  function drawImageEditBox(s){
+    const k = 1/view.scale;
+    ctx.save();
+    ctx.strokeStyle='#f0c465'; ctx.lineWidth=1.6*k; ctx.setLineDash([7*k,5*k]);
+    ctx.strokeRect(s.x,s.y,s.w,s.h);
+    ctx.setLineDash([]);
+    ctx.fillStyle='#f0c465'; ctx.strokeStyle='#0a1e35'; ctx.lineWidth=1.2*k;
+    const sq = 12*k;
+    [[s.x,s.y],[s.x+s.w,s.y],[s.x+s.w,s.y+s.h],[s.x,s.y+s.h]].forEach(([x,y])=>{
+      ctx.beginPath(); ctx.rect(x-sq/2,y-sq/2,sq,sq); ctx.fill(); ctx.stroke();
+    });
+    [[s.x+s.w/2,s.y],[s.x+s.w,s.y+s.h/2],[s.x+s.w/2,s.y+s.h],[s.x,s.y+s.h/2]].forEach(([x,y])=>{
+      ctx.beginPath(); ctx.arc(x,y,5.5*k,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  // ---------- desplazamiento: relocate any stroke, circle, arc, point or text ----------
+  let moveSnap = true;            // «Cuadrícula: Sí/No» — snap the shape's reference point to the grid
+  let moveHover = -1;             // shape under the pointer (mouse hover highlight)
+  const moveBar = document.getElementById('moveBar');
+  const moveSnapBtn = document.getElementById('moveSnapBtn');
+  moveSnapBtn.addEventListener('click', ()=>{
+    moveSnap = !moveSnap;
+    moveSnapBtn.textContent = moveSnap ? '▦ Ajustar a Cuadrícula: Sí' : '▢ Ajustar a Cuadrícula: No';
+    moveSnapBtn.classList.toggle('primary', moveSnap);
+  });
+  function moveTol(){ return Math.max(HIT_DIST, 18/view.scale); }   // roomy enough for a fingertip at any zoom
+  // the point that lands on the grid when snapping: line end / circle centre / text anchor / stroke vertex nearest to the grab
+  function movePivot(s, g){
+    let c;
+    switch (s.type){
+      case 'line': c=[s.a,s.b]; break;
+      case 'circle': case 'arc': c=[s.c]; break;
+      case 'free': c=s.pts; break;
+      default: c=[s.p];
+    }
+    let best=c[0], bd=Infinity;
+    c.forEach(q=>{ const d=Math.hypot(q.x-g.x,q.y-g.y); if (d<bd){ bd=d; best=q; } });
+    return { x:best.x, y:best.y };
+  }
+  function movedShape(o, dx, dy){
+    const n = JSON.parse(JSON.stringify(o));
+    const mv = q=>{ if (q){ q.x+=dx; q.y+=dy; } };
+    switch (n.type){
+      case 'line': ['a','b','ca','cb'].forEach(k=>mv(n[k])); break;
+      case 'circle': case 'arc': mv(n.c); break;
+      case 'free': n.pts.forEach(mv); break;
+      case 'text': case 'point': mv(n.p); break;
+    }
+    return n;
+  }
+  function shapeBBox(s){
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    const ext=(x,y)=>{ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); };
+    if (s.type==='line'){ ext(s.ca.x,s.ca.y); ext(s.cb.x,s.cb.y); }
+    else if (s.type==='circle' || s.type==='arc'){ ext(s.c.x-s.r,s.c.y-s.r); ext(s.c.x+s.r,s.c.y+s.r); }
+    else if (s.type==='free'){ s.pts.forEach(q=>ext(q.x,q.y)); }
+    else if (s.type==='point'){ ext(s.p.x-POINT_R,s.p.y-POINT_R); ext(s.p.x+POINT_R,s.p.y+POINT_R); }
+    else if (s.type==='text'){ const b=textBounds(s); ext(b.x0,b.y0); ext(b.x1,b.y1); }
+    return x0===Infinity ? null : { x0,y0,x1,y1 };
+  }
+  function drawMoveHighlight(s, pivot){
+    const b = shapeBBox(s); if (!b) return;
+    const k = 1/view.scale, pad = 6*k;
+    ctx.save();
+    ctx.strokeStyle='#f0c465'; ctx.lineWidth=1.4*k; ctx.setLineDash([6*k,4*k]);
+    ctx.strokeRect(b.x0-pad, b.y0-pad, b.x1-b.x0+2*pad, b.y1-b.y0+2*pad);
+    if (pivot){                                   // crosshair on the point that snaps
+      ctx.setLineDash([]); ctx.lineWidth=1.6*k;
+      ctx.beginPath(); ctx.moveTo(pivot.x-9*k,pivot.y); ctx.lineTo(pivot.x+9*k,pivot.y);
+      ctx.moveTo(pivot.x,pivot.y-9*k); ctx.lineTo(pivot.x,pivot.y+9*k); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  const POINT_R = 2.4; // same size as the brass centre dot left by the compass
 
   function drawShape(s, c){
     c = c || ctx;
@@ -679,6 +1004,12 @@
       const p0={x:s.c.x+s.r*Math.cos(s.startAngle), y:s.c.y+s.r*Math.sin(s.startAngle)};
       const p1={x:s.c.x+s.r*Math.cos(arcEndAngle(s)), y:s.c.y+s.r*Math.sin(arcEndAngle(s))};
       [p0,p1].forEach(p=>{ c.beginPath(); c.arc(p.x,p.y,2,0,Math.PI*2); c.fill(); });
+    } else if (s.type==='image'){
+      const el = IMAGES[s.id];
+      if (el && el.complete!==false){ c.globalAlpha=1; c.drawImage(el,s.x,s.y,s.w,s.h); }
+    } else if (s.type==='point'){
+      c.fillStyle=col; c.globalAlpha=1;
+      c.beginPath(); c.arc(s.p.x,s.p.y,s.r||POINT_R,0,Math.PI*2); c.fill();
     } else if (s.type==='free'){
       c.strokeStyle=col; c.lineWidth=w; c.lineCap='round'; c.lineJoin='round'; c.globalAlpha=0.9;
       c.beginPath();
@@ -736,6 +1067,29 @@
     ctx.restore();
   }
 
+  // paralela: highlight a line as the reference (solid glow) and optionally preview the parallel through a point
+  function drawParallelReference(a,b,strong){
+    ctx.save();
+    ctx.strokeStyle='#f0c465'; ctx.lineWidth=(strong?3.2:2.6); ctx.lineCap='round';
+    ctx.globalAlpha = strong ? 0.55 : 0.4;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    ctx.globalAlpha=1; ctx.fillStyle='#f0c465';
+    [a,b].forEach(p=>{ ctx.beginPath(); ctx.arc(p.x,p.y,2.6,0,Math.PI*2); ctx.fill(); });
+    ctx.restore();
+  }
+  function drawParallelPreview(pt){
+    if (!parallelRef || !pt) return;
+    const {ux,uy,len} = refUnit(); if (len<1) return;
+    const E=100000;
+    const vr = getVisibleWorldRect();
+    const clip = clipLineToRect({x:pt.x-ux*E,y:pt.y-uy*E},{x:pt.x+ux*E,y:pt.y+uy*E},{left:vr.x0,top:vr.y0,right:vr.x1,bottom:vr.y1});
+    if (!clip) return;
+    ctx.save();
+    ctx.strokeStyle='rgba(240,196,101,0.55)'; ctx.lineWidth=1; ctx.setLineDash([6,5]);
+    ctx.beginPath(); ctx.moveTo(clip[0].x,clip[0].y); ctx.lineTo(clip[1].x,clip[1].y); ctx.stroke();
+    ctx.restore();
+  }
+
   function drawRulerPlacement(){
     if (rulerPoints.length===0) return;
     if (rulerPoints.length===1){
@@ -757,7 +1111,7 @@
     }
     ctx.save();
     ctx.fillStyle='#f0c465';
-    [a,b].forEach(p=>{ ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2); ctx.fill(); });
+    (isRefTool() ? [a] : [a,b]).forEach(p=>{ ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2); ctx.fill(); });
     ctx.restore();
   }
 
@@ -850,32 +1204,93 @@
     ctx.restore();
   }
 
-  // visual guide for the "cartabón" tool: a 30-60-90 set square — longer and lower than the escuadra,
-  // with its right angle at one end of the traced edge instead of centered
-  function drawCartabonGuide(vertex, ux, uy){
-    const half = 100, base = half*2;
-    const px = -uy, py = ux;
-    const A = {x:vertex.x-ux*half, y:vertex.y-uy*half};
-    const B = {x:vertex.x+ux*half, y:vertex.y+uy*half};
-    const h = base*Math.tan(Math.PI/6); // 30° at A, right angle at B: long and low, unlike the escuadra
-    const C = {x:B.x+px*h, y:B.y+py*h};
+  // visual guide for the escuadra (45-45-90) and cartabón (30-60-90): the set square drawn the way it is really used,
+  // growing out of the pinned vertex (its corner sits on the vertex; the traced edge leaves it towards where you touch).
+  // One edge rests flush on the base direction; the edge being traced makes the chosen angle with it.
+  //  · 90°: traced edge = a leg, the other leg on the base
+  //  · cartabón 30°: traced edge = hypotenuse, long leg on the base; 60°: hypotenuse, short leg on the base
+  //  · escuadra 45°: traced edge = hypotenuse, a leg on the base
+  function drawBasedSquareGuide(vertex, ux, uy, baseAngle, spec){
+    const bx=Math.cos(baseAngle||0), by=Math.sin(baseAngle||0);
+    const dot = ux*bx+uy*by;
+    const theta = Math.acos(Math.max(-1,Math.min(1,dot)))*180/Math.PI;      // 0..180 between traced line and base
+    const alpha = Math.round(Math.min(theta,180-theta)/spec.step)*spec.step;   // 0 | step | … | 90
     ctx.save();
     ctx.fillStyle='rgba(201,154,60,0.14)';
     ctx.strokeStyle='rgba(201,154,60,0.5)'; ctx.lineWidth=1; ctx.lineJoin='round';
-    ctx.beginPath();
-    ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.lineTo(C.x,C.y); ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    // graduation ticks along the edge you're actually tracing against
-    ctx.strokeStyle='rgba(201,154,60,0.6)';
-    for (let d=-half; d<=half; d+=GRID){
-      const big = Math.round((d+half)/GRID)%5===0;
-      const tickLen = big?10:6;
-      const bx = vertex.x+ux*d, by = vertex.y+uy*d;
-      ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx+px*tickLen, by+py*tickLen); ctx.stroke();
+    if (alpha===0){
+      // traced along the base itself: the set square just slides along it (long leg on the base)
+      const px=-uy, py=ux;
+      const A={x:vertex.x,y:vertex.y}, B={x:vertex.x+ux*spec.l0,y:vertex.y+uy*spec.l0}, C={x:B.x+px*spec.c0,y:B.y+py*spec.c0};
+      ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.lineTo(C.x,C.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle='rgba(201,154,60,0.6)';
+      for (let d=0; d<=spec.l0; d+=GRID){
+        const tl=(Math.round(d/GRID)%5===0)?10:6, tx=A.x+ux*d, ty=A.y+uy*d;
+        ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(tx+px*tl,ty+py*tl); ctx.stroke();
+      }
+      ctx.restore(); return;
     }
-    // the square's right-angle corner (at B, not centered like the escuadra)
-    ctx.fillStyle='rgba(240,196,101,0.7)';
-    ctx.beginPath(); ctx.arc(B.x,B.y,2.4,0,Math.PI*2); ctx.fill();
+    const Lt = spec.lt(alpha);                      // length of the edge you trace against
+    const Lf = spec.lf(alpha);                      // length of the edge resting on the base
+    const sgn = dot>1e-6 ? 1 : (dot<-1e-6 ? -1 : 1);
+    const fx=bx*sgn, fy=by*sgn;                     // direction of the flush edge, leaving corner P
+    const P={x:vertex.x, y:vertex.y};               // the pinned vertex IS the corner where traced edge meets the flush edge
+    const E={x:vertex.x+ux*Lt, y:vertex.y+uy*Lt};   // far end of the traced edge, measured from the vertex
+    const Q={x:P.x+fx*Lf, y:P.y+fy*Lf};             // far end of the flush edge
+    ctx.beginPath(); ctx.moveTo(P.x,P.y); ctx.lineTo(E.x,E.y); ctx.lineTo(Q.x,Q.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // flush edge, a bit stronger: this is the one resting on the base
+    ctx.strokeStyle='rgba(240,196,101,0.85)'; ctx.lineWidth=1.8;
+    ctx.beginPath(); ctx.moveTo(P.x,P.y); ctx.lineTo(Q.x,Q.y); ctx.stroke();
+    // graduation ticks along the traced edge, pointing into the triangle
+    let nx=-uy, ny=ux; if (nx*fx+ny*fy<0){ nx=-nx; ny=-ny; }
+    ctx.strokeStyle='rgba(201,154,60,0.6)'; ctx.lineWidth=1;
+    for (let d=0; d<=Lt; d+=GRID){
+      const tl=(Math.round(d/GRID)%5===0)?10:6, tx=P.x+ux*d, ty=P.y+uy*d;
+      ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(tx+nx*tl,ty+ny*tl); ctx.stroke();
+    }
+    // the angle between traced edge and base edge, at corner P
+    ctx.strokeStyle='rgba(240,196,101,0.9)'; ctx.fillStyle='#f0c465'; ctx.lineWidth=1.4;
+    if (alpha===90){
+      const q=12;
+      ctx.beginPath();
+      ctx.moveTo(P.x+ux*q,P.y+uy*q); ctx.lineTo(P.x+ux*q+fx*q,P.y+uy*q+fy*q); ctx.lineTo(P.x+fx*q,P.y+fy*q);
+      ctx.stroke();
+    } else {
+      const aU=Math.atan2(uy,ux), aF=Math.atan2(fy,fx);
+      let diff=aF-aU; while(diff>Math.PI) diff-=2*Math.PI; while(diff<-Math.PI) diff+=2*Math.PI;
+      ctx.beginPath(); ctx.arc(P.x,P.y,26,aU,aU+diff,diff<0); ctx.stroke();
+      const mid=aU+diff/2;
+      ctx.font="12px 'Space Mono', monospace"; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(alpha+'°', P.x+Math.cos(mid)*44, P.y+Math.sin(mid)*44);
+      // the set square's own right angle, at Q
+      const ex=(E.x-Q.x), ey=(E.y-Q.y), el=Math.hypot(ex,ey)||1, q=9;
+      const gx=(P.x-Q.x), gy=(P.y-Q.y), gl=Math.hypot(gx,gy)||1;
+      ctx.beginPath();
+      ctx.moveTo(Q.x+ex/el*q,Q.y+ey/el*q);
+      ctx.lineTo(Q.x+ex/el*q+gx/gl*q,Q.y+ey/el*q+gy/gl*q);
+      ctx.lineTo(Q.x+gx/gl*q,Q.y+gy/gl*q);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // set-square specs: lengths of the traced edge (lt) and of the edge resting on the base (lf), per angle
+  const CARTABON_SPEC = { step:30, l0:200, c0:115.47, lt:a=>a===90?200:230.94, lf:a=>a===30?200:115.47 };
+  const ESCUADRA_SPEC = { step:45, l0:170, c0:170,    lt:a=>a===90?170:240.42, lf:a=>170 };
+
+  // escuadra/cartabón: with the vertex placed, show the directions the set square can trace — every step counted from its base
+  function drawAngleRays(v, base, step){
+    const E=100000, vr=getVisibleWorldRect();
+    ctx.save();
+    ctx.lineWidth=1; ctx.setLineDash([5,6]); ctx.strokeStyle='#f0c465';
+    const n = Math.round(Math.PI/step);
+    for (let k=0;k<n;k++){
+      const a = base + k*step, ux=Math.cos(a), uy=Math.sin(a);
+      const clip = clipLineToRect({x:v.x-ux*E,y:v.y-uy*E},{x:v.x+ux*E,y:v.y+uy*E},{left:vr.x0,top:vr.y0,right:vr.x1,bottom:vr.y1});
+      if (!clip) continue;
+      ctx.globalAlpha = (k===0) ? 0.5 : ((k*step) % (Math.PI/2) < 1e-6 ? 0.35 : 0.18);
+      ctx.beginPath(); ctx.moveTo(clip[0].x,clip[0].y); ctx.lineTo(clip[1].x,clip[1].y); ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -918,9 +1333,9 @@
   }
   function drawAngleTrace(d){
     if (d.kind==='escuadra'){
-      drawSetSquareGuide(d.vertex, d.ux, d.uy);
+      drawBasedSquareGuide(d.vertex, d.ux, d.uy, d.baseAngle, ESCUADRA_SPEC);
     } else if (d.kind==='cartabon'){
-      drawCartabonGuide(d.vertex, d.ux, d.uy);
+      drawBasedSquareGuide(d.vertex, d.ux, d.uy, d.baseAngle, CARTABON_SPEC);
     } else {
       drawRulerBar(d.vertex, {x:d.vertex.x+d.ux*100, y:d.vertex.y+d.uy*100});
     }
@@ -984,12 +1399,27 @@
     ctx.translate(view.x, view.y);
     ctx.scale(view.scale, view.scale);
     drawGrid();
-    shapes.forEach(s=> drawShape(s));
+    shapes.forEach(s=>{ if (s.type==='image') drawShape(s); });   // pictures always sit beneath the drawing
+    shapes.forEach(s=>{ if (s.type!=='image') drawShape(s); });
+    if (imgEdit) drawImageEditBox(imgEdit.shape);
+    if (tool==='desplazar'){
+      const mi = (drag && drag.type==='move') ? drag.idx : moveHover;
+      if (mi>=0 && shapes[mi]) drawMoveHighlight(shapes[mi], (drag && drag.type==='move' && drag.moved) ? { x:drag.pv.x+drag.dx, y:drag.pv.y+drag.dy } : null);
+    }
+    if (isRefTool() && parallelRef) drawParallelReference(parallelRef.a, parallelRef.b, true);
+    if (baseUsed() && angleBase && angleBase.ref) drawParallelReference(angleBase.ref.a, angleBase.ref.b, true);
 
     if (drag){
       if (drag.type==='rulerTrace') drawRulerTrace(drag);
       else if (drag.type==='compassArc') drawCompassArc(drag);
       else if (drag.type==='angleTrace') drawAngleTrace(drag);
+      else if (drag.type==='point'){
+        ctx.save();
+        ctx.fillStyle=drag.color||'#eaf6ff';
+        ctx.beginPath(); ctx.arc(drag.p.x,drag.p.y,POINT_R,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+        drawSnapMarker(drag.p);
+      }
       else if (drag.type==='free'){
         ctx.save();
         ctx.strokeStyle=drag.color||'#eaf6ff'; ctx.lineWidth=drag.width||2; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.globalAlpha=0.9;
@@ -1014,12 +1444,22 @@
       } else {
         drawGoniometroDial(protractorState.vertex, protractorState.baseAngle, protractorState.hoverAngle);
       }
+    } else if (baseUsed() && !angleBase){
+      // step 1: highlight the line that would become the base
+      if (parallelHover>=0 && shapes[parallelHover]) drawParallelReference(shapes[parallelHover].ca, shapes[parallelHover].cb, false);
     } else if (ANGLE_TOOLS[tool] && vertexPoint){
+      if (baseUsed() && angleBase) drawAngleRays(vertexPoint, angleBase.angle, ANGLE_TOOLS[tool].step);
       drawCompassPivot(vertexPoint);
-    } else if (tool==='ruler' && rulerPoints.length>0){
+    } else if ((tool==='ruler'||isRefTool()) && rulerPoints.length>0){
       drawRulerPlacement();
       if (rulerPoints.length===1 && hoverSnap) drawSnapMarker(hoverSnap);
-    } else if (hoverSnap && (tool==='ruler'||tool==='compass'||ANGLE_TOOLS[tool]||tool==='transportador')){
+    } else if (isRefTool() && !parallelRef){
+      // step 1: highlight the line that would be picked
+      if (parallelHover>=0 && shapes[parallelHover]) drawParallelReference(shapes[parallelHover].ca, shapes[parallelHover].cb, false);
+    } else if (isRefTool() && parallelRef && rulerPoints.length===0){
+      // step 2: show the chosen reference and a live preview of the parallel through the hovered point
+      if (hoverSnap){ drawParallelPreview(hoverSnap); drawSnapMarker(hoverSnap); }
+    } else if (hoverSnap && (tool==='ruler'||tool==='punto'||tool==='compass'||ANGLE_TOOLS[tool]||tool==='transportador')){
       drawSnapMarker(hoverSnap);
     }
     ctx.restore();
@@ -1030,6 +1470,11 @@
   function fmt(px){ return (px/GRID).toFixed(1); }
 
   function updateReadout(){
+    if (drag && drag.type==='move'){
+      readout.textContent = `mover · Δx ${fmt(drag.dx)} cm · Δy ${fmt(drag.dy)} cm`;
+      return;
+    }
+    if (tool==='desplazar' && !drag){ readout.textContent = 'desplazamiento · toca y arrastra'; return; }
     if (drag && drag.type==='rulerTrace'){
       const len = drag.sMax - drag.sMin;
       const ang = ((Math.atan2(drag.b.y-drag.a.y, drag.b.x-drag.a.x)*180/Math.PI)+360)%360;
@@ -1039,8 +1484,11 @@
       readout.textContent = `radio ${fmt(drag.radius)} cm · arco ${deg.toFixed(0)}°`;
     } else if (drag && drag.type==='angleTrace'){
       const len = drag.sMax - drag.sMin;
-      const deg = ((drag.angle*180/Math.PI)+360)%360;
-      readout.textContent = `trazo ${fmt(len)} cm · ${deg.toFixed(0)}°`;
+      const relDeg = (((drag.angle-(drag.baseAngle||0))*180/Math.PI)%180+180)%180;
+      const acute = Math.round(Math.min(relDeg,180-relDeg));
+      readout.textContent = drag.baseAngle!==undefined
+        ? `trazo ${fmt(len)} cm · ${acute}° con la base`
+        : `trazo ${fmt(len)} cm · ${(((drag.angle*180/Math.PI)+360)%360).toFixed(0)}°`;
     } else if (tool==='compass' && compassCenter){
       readout.textContent = (keepAperture && savedRadius)
         ? `centro fijado · apertura ${fmt(savedRadius)} cm`
@@ -1056,21 +1504,30 @@
       } else {
         readout.textContent = 'vértice fijado · toca el punto inicial';
       }
+    } else if (tool==='imagen'){
+      readout.textContent = imgEdit ? 'imagen · ajusta tamaño y posición' : 'imagen · añade o toca una';
+    } else if (tool==='punto'){
+      readout.textContent = hoverSnap ? 'punto · suelta para marcar' : 'toca para marcar un punto';
+    } else if (baseUsed() && !angleBase){
+      readout.textContent = `toca la recta de apoyo ${ANGLE_TOOLS[tool].de}`;
     } else if (ANGLE_TOOLS[tool] && vertexPoint){
       readout.textContent = 'vértice fijado · traza el ángulo';
+    } else if (isRefTool()){
+      readout.textContent = !parallelRef ? 'toca la recta de referencia'
+        : (rulerPoints.length<2 ? `recta elegida · toca el punto de la ${REF_TOOLS[tool].noun}` : `${REF_TOOLS[tool].noun} colocada · traza el segmento`);
     } else if (tool==='ruler' && rulerPoints.length===1){
       readout.textContent = 'primer punto fijado';
     } else if (tool==='ruler' && rulerPoints.length===2){
       readout.textContent = 'regla colocada · traza el segmento';
     } else {
-      const names={pencil:'lápiz',ruler:'regla',compass:'compás',eraser:'borrador',escuadra:'escuadra',cartabon:'cartabón',transportador:'goniómetro',texto:'texto'};
+      const names={pencil:'lápiz',ruler:'regla',paralela:'paralela',perpendicular:'perpendicular',punto:'punto',imagen:'imagen',desplazar:'desplazamiento',compass:'compás',eraser:'borrador',escuadra:'escuadra',cartabon:'cartabón',transportador:'goniómetro',texto:'texto'};
       readout.textContent = 'herramienta: ' + names[tool];
     }
   }
 
   // ---------- animation loop (for pulsing snap marker) ----------
   function loop(){
-    if (hoverSnap || drag || compassCenter || vertexPoint || protractorState) draw();
+    if (hoverSnap || drag || compassCenter || vertexPoint || protractorState || parallelRef || angleBase) draw();
     requestAnimationFrame(loop);
   }
 
@@ -1084,24 +1541,35 @@
     return { x: (s.x-view.x)/view.scale, y: (s.y-view.y)/view.scale };
   }
 
-  function hitTest(p){
+  function hitTest(p, tol){
+    tol = tol || HIT_DIST;
     for (let i=shapes.length-1; i>=0; i--){
       const s=shapes[i];
       if (s.type==='circle'){
-        if (Math.abs(dist(p,s.c)-s.r) < HIT_DIST) return i;
+        if (Math.abs(dist(p,s.c)-s.r) < tol) return i;
       } else if (s.type==='arc'){
-        if (Math.abs(dist(p,s.c)-s.r) < HIT_DIST && isAngleInArc(angleOf(s.c,p), s.startAngle, s.sweep)) return i;
+        if (Math.abs(dist(p,s.c)-s.r) < tol && isAngleInArc(angleOf(s.c,p), s.startAngle, s.sweep)) return i;
       } else if (s.type==='line'){
         const d = pointSegDist(p, s.ca, s.cb);
-        if (d < HIT_DIST) return i;
+        if (d < tol) return i;
+      } else if (s.type==='point'){
+        if (dist(p,s.p) < tol) return i;
       } else if (s.type==='free'){
         for (let k=0;k<s.pts.length-1;k++){
-          if (pointSegDist(p, s.pts[k], s.pts[k+1]) < HIT_DIST) return i;
+          if (pointSegDist(p, s.pts[k], s.pts[k+1]) < tol) return i;
         }
       } else if (s.type==='text'){
         const b = textBounds(s);
         if (p.x>=b.x0 && p.x<=b.x1 && p.y>=b.y0 && p.y<=b.y1) return i;
       }
+    }
+    return -1;
+  }
+  // paralela, step 1: topmost straight line under the pointer (only 'line' shapes can be a parallel reference)
+  function findLineAt(p){
+    for (let i=shapes.length-1; i>=0; i--){
+      const s=shapes[i];
+      if (s.type==='line' && dist(s.ca,s.cb)>4 && pointSegDist(p, s.ca, s.cb) < HIT_DIST*1.6) return i;
     }
     return -1;
   }
@@ -1208,6 +1676,7 @@
   let pinch = null; // {ids:[id1,id2], startDist, anchorWorld}
 
   function commitFreeDragIfAny(){
+    if (drag && drag.type==='move' && drag.moved && (drag.dx || drag.dy)) pushHistory();   // a pinch interrupted a move: keep it
     if (drag && drag.type==='free' && drag.pts.length>1){
       shapes.push({type:'free', pts:drag.pts, color:drag.color, width:drag.width});
       pushHistory();
@@ -1257,6 +1726,46 @@
       if (idx>=0){ shapes.splice(idx,1); pushHistory(); draw(); }
       return;
     }
+    if (tool==='desplazar'){
+      const i = hitTest(raw, moveTol());
+      if (i<0) return;
+      const o = JSON.parse(JSON.stringify(shapes[i]));
+      drag = { type:'move', idx:i, o, start:{x:raw.x,y:raw.y}, pv:movePivot(o, raw), dx:0, dy:0, moved:false };
+      draw();
+      return;
+    }
+    if (tool==='imagen'){
+      if (imgEdit){
+        const s = imgEdit.shape, h = imgHandleAt(raw);
+        if (h){
+          const L=s.x, R=s.x+s.w, T=s.y, B=s.y+s.h;
+          const hx = h.includes('w') ? L : (h.includes('e') ? R : raw.x);
+          const hy = h.includes('n') ? T : (h.includes('s') ? B : raw.y);
+          drag = { type:'imgResize', h, r0:{x:s.x,y:s.y,w:s.w,h:s.h}, off:{x:raw.x-hx, y:raw.y-hy} };
+          return;
+        }
+        if (raw.x>=s.x && raw.x<=s.x+s.w && raw.y>=s.y && raw.y<=s.y+s.h){
+          drag = { type:'imgMove', dx:raw.x-s.x, dy:raw.y-s.y };
+          return;
+        }
+        // tap outside: fix this one, and pick another image if the tap landed on one
+        const other = imageAt(raw);
+        finishImageEdit();
+        if (other && other!==s) beginImageEdit(other);
+        return;
+      }
+      const hit = imageAt(raw);
+      if (hit) beginImageEdit(hit);
+      else flash('No hay ninguna imagen ahí · usa «Añadir imagen» en el menú Imagen.');
+      return;
+    }
+    if (tool==='punto'){
+      // press shows the point (snapped); drag to fine-tune it; it is placed on release
+      drag = { type:'point', p:snapPoint(raw), color:currentColor };
+      hoverSnap = null;
+      draw();
+      return;
+    }
     if (tool==='pencil'){
       drag = { type:'free', pts:[raw], color:currentColor, width:currentWidth };
       draw();
@@ -1274,15 +1783,35 @@
       }
       return;
     }
-    if (tool==='ruler'){
+    if (isRefTool() && rulerPoints.length<2){
+      if (!parallelRef){
+        // step 1: pick the reference line
+        const idx = findLineAt(raw);
+        if (idx<0){ flash('No hay ninguna recta ahí · toca sobre una recta ya dibujada.'); return; }
+        const l = shapes[idx];
+        parallelRef = { a:{x:l.ca.x,y:l.ca.y}, b:{x:l.cb.x,y:l.cb.y} };
+        parallelHover = -1; hoverSnap = null;
+        setHint(); draw();
+        return;
+      }
+      // step 2: mark the point the parallel passes through — the ruler is placed there, parallel to the reference
       const sp = snapPoint(raw);
-      if (rulerPoints.length===0){
+      const {ux,uy,len} = refUnit();
+      const barLen = Math.max(len, GRID*6);
+      rulerPoints = [{x:sp.x,y:sp.y}, {x:sp.x+ux*barLen, y:sp.y+uy*barLen}];
+      hoverSnap = null;
+      setHint(); draw();
+      return;
+    }
+    if (tool==='ruler' || (isRefTool() && rulerPoints.length===2)){
+      const sp = snapPoint(raw);
+      if (tool==='ruler' && rulerPoints.length===0){
         // step 1: place the first point
         rulerPoints = [{x:sp.x,y:sp.y}];
         setHint(); draw();
         return;
       }
-      if (rulerPoints.length===1){
+      if (tool==='ruler' && rulerPoints.length===1){
         // step 2: place the second point, fixing the ruler's direction
         if (dist(rulerPoints[0], sp) < 4) return; // too close, ignore
         rulerPoints = [rulerPoints[0], {x:sp.x,y:sp.y}];
@@ -1291,10 +1820,12 @@
       }
       // ruler already placed: step 3 — press = where the trace starts
       const [a,b] = rulerPoints;
-      const startPt = snapOnLine(raw, a, b);
+      let startPt = snapOnLine(raw, a, b);
+      // paralela/perpendicular: the marked point is a natural start for the trace
+      if (isRefTool() && dist(raw,a) < SNAP_DIST) startPt = {x:a.x,y:a.y};
       const rdx=b.x-a.x, rdy=b.y-a.y, rlen=Math.hypot(rdx,rdy);
       const ux=rdx/rlen, uy=rdy/rlen;
-      drag = { type:'rulerTrace', a, b, ux, uy, start:startPt, cur:startPt, sMin:0, sMax:0, color:currentColor, width:currentWidth };
+      drag = { type:'rulerTrace', a, b, ux, uy, start:startPt, cur:startPt, sMin:0, sMax:0, anchor:(isRefTool()?{x:a.x,y:a.y}:null), color:currentColor, width:currentWidth };
       draw();
       return;
     }
@@ -1358,6 +1889,19 @@
     }
     if (ANGLE_TOOLS[tool]){
       const cfg = ANGLE_TOOLS[tool];
+      if (cfg.useBase && !angleBase){
+        // step 1: base de apoyo — an existing straight line, or the horizontal when tapping empty paper
+        const idx = findLineAt(raw);
+        if (idx>=0){
+          const l = shapes[idx];
+          angleBase = { angle: Math.atan2(l.cb.y-l.ca.y, l.cb.x-l.ca.x), ref:{ a:{x:l.ca.x,y:l.ca.y}, b:{x:l.cb.x,y:l.cb.y} } };
+        } else {
+          angleBase = { angle:0, ref:null };
+        }
+        parallelHover = -1; hoverSnap = null;
+        setHint(); draw();
+        return;
+      }
       if (!vertexPoint){
         // step 1: pinchar — plant the tool's corner point
         const sp = snapPoint(raw);
@@ -1367,9 +1911,10 @@
       }
       // step 2: press = choose the fixed-angle edge and start tracing along it
       let angle = angleOf(vertexPoint, raw);
-      angle = Math.round(angle/cfg.step)*cfg.step;
+      const baseAng = cfg.useBase ? angleBase.angle : 0;
+      angle = baseAng + Math.round((angle-baseAng)/cfg.step)*cfg.step; // steps counted from the base (horizontal by default)
       const ux = Math.cos(angle), uy = Math.sin(angle);
-      drag = { type:'angleTrace', kind:tool, vertex:vertexPoint, angle, ux, uy, cur:vertexPoint, sMin:0, sMax:0, color:currentColor, width:currentWidth };
+      drag = { type:'angleTrace', kind:tool, vertex:vertexPoint, angle, baseAngle:(cfg.useBase?baseAng:undefined), ux, uy, cur:vertexPoint, sMin:0, sMax:0, color:currentColor, width:currentWidth };
       draw();
     }
   });
@@ -1384,8 +1929,26 @@
     const raw = getPos(e);
     if (drag){
       if (drag.type==='free'){ drag.pts.push(raw); draw(); return; }
+      if (drag.type==='point'){ drag.p = snapPoint(raw); draw(); return; }
+      if (drag.type==='move'){
+        if (!drag.moved){
+          if (Math.hypot(raw.x-drag.start.x, raw.y-drag.start.y)*view.scale < 4) return;   // a tap is not a move
+          drag.moved = true;
+        }
+        let dx = raw.x-drag.start.x, dy = raw.y-drag.start.y;
+        if (moveSnap){                              // reference point lands on a grid node
+          dx = Math.round((drag.pv.x+dx)/GRID)*GRID - drag.pv.x;
+          dy = Math.round((drag.pv.y+dy)/GRID)*GRID - drag.pv.y;
+        }
+        drag.dx = dx; drag.dy = dy;
+        shapes[drag.idx] = movedShape(drag.o, dx, dy);
+        draw(); return;
+      }
+      if (drag.type==='imgMove'){ if (imgEdit){ imgEdit.shape.x = raw.x-drag.dx; imgEdit.shape.y = raw.y-drag.dy; } draw(); return; }
+      if (drag.type==='imgResize'){ if (imgEdit) applyImageResize(drag, raw); draw(); return; }
       if (drag.type==='rulerTrace'){
         drag.cur = snapOnLine(raw, drag.a, drag.b);
+        if (drag.anchor && dist(raw, drag.anchor) < SNAP_DIST) drag.cur = {x:drag.anchor.x, y:drag.anchor.y};
         const s = (drag.cur.x-drag.start.x)*drag.ux + (drag.cur.y-drag.start.y)*drag.uy;
         drag.sMin = Math.min(drag.sMin, s);
         drag.sMax = Math.max(drag.sMax, s);
@@ -1416,6 +1979,12 @@
     } else if (tool==='ruler' && rulerPoints.length<2){
       hoverSnap = snapPoint(raw);
       draw();
+    } else if (isRefTool() && !parallelRef){
+      const i = findLineAt(raw);
+      if (i!==parallelHover){ parallelHover = i; draw(); }
+    } else if (isRefTool() && rulerPoints.length<2){
+      hoverSnap = snapPoint(raw);
+      draw();
     } else if (tool==='compass' && !compassCenter){
       hoverSnap = snapPoint(raw);
       draw();
@@ -1436,6 +2005,15 @@
     } else if (tool==='transportador' && !protractorState){
       hoverSnap = snapPoint(raw);
       draw();
+    } else if (tool==='desplazar'){
+      const i = hitTest(raw, moveTol());
+      if (i!==moveHover){ moveHover = i; draw(); }
+    } else if (tool==='punto'){
+      hoverSnap = snapPoint(raw);
+      draw();
+    } else if (baseUsed() && !angleBase){
+      const i = findLineAt(raw);
+      if (i!==parallelHover){ parallelHover = i; draw(); }
     } else if (ANGLE_TOOLS[tool] && !vertexPoint){
       hoverSnap = snapPoint(raw);
       draw();
@@ -1444,6 +2022,16 @@
 
   function endDrag(e){
     if (!drag) return;
+    if (drag.type==='move'){
+      if (drag.moved && (drag.dx || drag.dy)) pushHistory();      // one undo step per move
+      drag=null; draw(); return;
+    }
+    if (drag.type==='imgMove' || drag.type==='imgResize'){ drag=null; draw(); return; }   // committed by «Fijar»
+    if (drag.type==='point'){
+      const dup = shapes.some(s=> s.type==='point' && dist(s.p,drag.p)<0.01 && s.color===drag.color);
+      if (!dup){ shapes.push({type:'point', p:{x:drag.p.x,y:drag.p.y}, r:POINT_R, color:drag.color}); pushHistory(); }
+      drag=null; draw(); return;
+    }
     if (drag.type==='free'){
       if (drag.pts.length>1) { shapes.push({type:'free', pts:drag.pts, color:drag.color, width:drag.width}); pushHistory(); }
       drag=null; draw(); return;
@@ -1455,6 +2043,7 @@
         shapes.push({type:'line', a:pMin, b:pMax, ca:pMin, cb:pMax, color:drag.color, width:drag.width});
         pushHistory();
         rulerPoints = []; // ready to place a new ruler for the next segment
+        if (isRefTool()) parallelRef = null; // and to pick a new reference line
         setHint();
       }
       // if the movement was too short, keep the ruler placed so the user can retry
@@ -1482,6 +2071,7 @@
         shapes.push({type:'line', a:pMin, b:pMax, ca:pMin, cb:pMax, color:drag.color, width:drag.width});
         pushHistory();
         vertexPoint = null; // ready to pinchar a new corner for the next trace
+        if (ANGLE_TOOLS[drag.kind] && ANGLE_TOOLS[drag.kind].useBase) angleBase = null; // and to choose a new base
         setHint();
       }
       // if the movement was too short, keep the vertex placed so the user can retry
@@ -1538,6 +2128,12 @@
   const toolMenu = document.getElementById('toolMenu');
   const toolDropIcon = document.getElementById('toolDropIcon');
   const toolDropLabel = document.getElementById('toolDropLabel');
+  const eraseDropBtn = document.getElementById('eraseDropBtn');
+  const eraseMenu = document.getElementById('eraseMenu');
+  const historyDropBtn = document.getElementById('historyDropBtn');
+  const historyMenu = document.getElementById('historyMenu');
+  eraseDropBtn.addEventListener('click', ()=> openMenu(eraseMenu, eraseDropBtn));
+  historyDropBtn.addEventListener('click', ()=> openMenu(historyMenu, historyDropBtn));   // Deshacer/Rehacer keep the menu open so you can repeat
   const colorDropBtn = document.getElementById('colorDropBtn');
   const colorMenu = document.getElementById('colorMenu');
   const widthDropBtn = document.getElementById('widthDropBtn');
@@ -1549,7 +2145,12 @@
 
   // ---------- toolbar (tool selection: dropdown items + eraser button) ----------
   const TOOL_ICONS = {
+    desplazar: '<path d="M12 3v18M3 12h18"/><path d="M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
     pencil: '<path d="M3 21l1.5-5.2L15.8 4.5a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8L8.3 19.6 3 21z"/><path d="M13.5 6.5l4 4"/>',
+    imagen: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>',
+    punto: '<circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke-width="1.4"/>',
+    perpendicular: '<path d="M3 19L21 19"/><path d="M12 4v15"/><path d="M12 15h4v4"/>',
+    paralela: '<path d="M3 9L19 4"/><path d="M5 20L21 15"/><path d="M12 6.5v10" stroke-dasharray="1.5 2.5" stroke-width="1.2"/>',
     ruler: '<rect x="2.5" y="8" width="19" height="8" rx="1" transform="rotate(-18 12 12)"/><path d="M6 9l1 2M9 8l1 2.2M12 7l1 2.4M15 6l1 2.6" transform="rotate(-18 12 12)"/>',
     compass: '<circle cx="12" cy="5" r="1.6"/><path d="M12 6.6L5 20M12 6.6L17 20"/><path d="M9.3 15h2.2"/>',
     escuadra: '<path d="M4 20L20 20L4 4Z"/>',
@@ -1557,28 +2158,33 @@
     transportador: '<path d="M4 16a8 8 0 0 1 16 0"/><path d="M4 16h16"/><path d="M12 8v2M7.8 9.2l1 1.7M16.2 9.2l-1 1.7"/>',
     texto: '<path d="M4 5h16"/><path d="M12 5v14"/><path d="M9 19h6"/>'
   };
-  const TOOL_LABELS = { pencil:'Lápiz', ruler:'Regla', compass:'Compás', escuadra:'Escuadra', cartabon:'Cartabón', transportador:'Goniómetro', texto:'Texto' };
+  const TOOL_LABELS = { pencil:'Lápiz', ruler:'Regla', paralela:'Paralela', perpendicular:'Perpendicular', punto:'Punto', imagen:'Imagen', desplazar:'Desplazamiento', compass:'Compás', escuadra:'Escuadra', cartabon:'Cartabón', transportador:'Goniómetro', texto:'Texto' };
 
   document.querySelectorAll('[data-tool]').forEach(el=>{
     el.addEventListener('click', ()=>{
       const isDropItem = el.classList.contains('dropitem');
       document.querySelectorAll('[data-tool]').forEach(b=>b.classList.remove('active'));
       el.classList.add('active');
+      if (imgEdit && el.dataset.tool!=='imagen') finishImageEdit();   // leaving the tool fixes the image
       tool = el.dataset.tool;
-      hoverSnap=null; drag=null; compassCenter=null; rulerPoints=[]; vertexPoint=null; protractorState=null;
+      hoverSnap=null; drag=null; compassCenter=null; rulerPoints=[]; vertexPoint=null; protractorState=null; parallelRef=null; parallelHover=-1; angleBase=null; moveHover=-1;
       pendingTextPos=null; editingTextIndex=-1;
-      if (isDropItem){
+      eraseDropBtn.classList.toggle('active', tool==='eraser');   // the Borrar menu lights up while the eraser is in use
+      if (isDropItem && TOOL_ICONS[tool]){
         toolDropIcon.innerHTML = TOOL_ICONS[tool];
         toolDropLabel.textContent = TOOL_LABELS[tool];
       }
       closeAllMenus();
+      updateImgBar();
       setHint(); draw();
+      if (tool==='imagen') openImagePicker();
     });
   });
 
   document.getElementById('undoBtn').addEventListener('click', undo);
   document.getElementById('redoBtn').addEventListener('click', redo);
   document.getElementById('clearBtn').addEventListener('click', ()=>{
+    closeAllMenus();
     if (shapes.length===0) return;
     document.getElementById('confirmOverlay').classList.add('open');
   });
@@ -1586,8 +2192,8 @@
     document.getElementById('confirmOverlay').classList.remove('open');
   });
   document.getElementById('confirmOk').addEventListener('click', ()=>{
-    shapes=[];
-    drag=null; compassCenter=null; rulerPoints=[]; vertexPoint=null; protractorState=null; hoverSnap=null;
+    shapes=[]; imgEdit=null; updateImgBar();
+    drag=null; compassCenter=null; rulerPoints=[]; vertexPoint=null; protractorState=null; hoverSnap=null; parallelRef=null; parallelHover=-1; angleBase=null;
     pushHistory();
     document.getElementById('confirmOverlay').classList.remove('open');
     setHint();
@@ -1630,22 +2236,24 @@
   const colorDropDot = document.getElementById('colorDropDot');
   const colorDropLabel = document.getElementById('colorDropLabel');
   const colorItems = document.querySelectorAll('.colorItem[data-color]');
-  function setColor(hex, label){
+  function setColor(hex, label, syncPicker){
     currentColor = hex;
-    colorPicker.value = hex;
+    if (syncPicker) colorPicker.value = hex;
     colorDropDot.style.background = hex;
     colorDropLabel.textContent = label || 'Personalizado';
     colorItems.forEach(s=> s.classList.toggle('active', s.dataset.color.toLowerCase()===hex.toLowerCase()));
   }
   colorItems.forEach(sw=>{
     sw.addEventListener('click', ()=>{
-      setColor(sw.dataset.color, sw.querySelector('span:last-child').textContent);
+      // presets don't touch the native "Personalizado" input — it keeps its own starting color
+      setColor(sw.dataset.color, sw.querySelector('span:last-child').textContent, false);
       closeAllMenus();
     });
   });
-  colorPicker.addEventListener('input', ()=> setColor(colorPicker.value));
+  colorPicker.addEventListener('input', ()=> setColor(colorPicker.value, null, true));
   colorPicker.addEventListener('change', closeAllMenus);
-  setColor(currentColor, 'Tinta blanca');
+  setColor(currentColor, 'Tinta blanca', false);
+  colorPicker.value = '#8fd0a9'; // "Personalizado" starts from the pastel green
 
   // ---------- width picker ----------
   const widthDropIcon = document.getElementById('widthDropIcon');
@@ -1681,6 +2289,8 @@
     shapes.forEach(s=>{
       if (s.type==='line'){ ext(s.ca.x,s.ca.y); ext(s.cb.x,s.cb.y); }
       else if (s.type==='circle' || s.type==='arc'){ ext(s.c.x-s.r,s.c.y-s.r); ext(s.c.x+s.r,s.c.y+s.r); }
+      else if (s.type==='image'){ ext(s.x,s.y); ext(s.x+s.w,s.y+s.h); }
+      else if (s.type==='point'){ const r=s.r||POINT_R; ext(s.p.x-r,s.p.y-r); ext(s.p.x+r,s.p.y+r); }
       else if (s.type==='free'){ s.pts.forEach(p=>ext(p.x,p.y)); }
       else if (s.type==='text'){ const b=textBounds(s, ctx); ext(b.x0,b.y0); ext(b.x1,b.y1); }
     });
@@ -1721,7 +2331,9 @@
     }
 
     // the default ink color is a light cyan meant for the dark blueprint paper; on white paper it becomes dark ink
+    shapes.forEach(s=>{ if (s.type==='image') drawShape(s, ectx); });   // pictures first, drawing on top
     shapes.forEach(s=>{
+      if (s.type==='image') return;
       const exportColor = (!s.color || s.color.toLowerCase()==='#eaf6ff') ? '#16232f' : s.color;
       drawShape(Object.assign({}, s, {color:exportColor}), ectx);
     });
@@ -1817,6 +2429,126 @@
         triggerDownload(pdfDataUrl, timestampedFilename('pdf'));
       }
       closeAllMenus();
+    });
+  });
+
+  // ---------- proyecto (.jgc): guardar todo y abrirlo más adelante ----------
+  // A .jgc file is plain JSON: { format:'JGC', version, view, shapes, images }.
+  // Pictures travel inside it as data: URLs, so the file is self-contained.
+  const JGC_FORMAT = 'JGC', JGC_VERSION = 1;
+  const fileDropBtn = document.getElementById('fileDropBtn');
+  const fileMenu = document.getElementById('fileMenu');
+  const jgcFile = document.getElementById('jgcFile');
+  fileDropBtn.addEventListener('click', ()=> openMenu(fileMenu, fileDropBtn));
+
+  // short message that stays readable for a few seconds (the regular hint pill fades out after 5 s)
+  let flashTimer = null;
+  function flash(msg){
+    hint.textContent = msg;
+    hint.style.transition = 'opacity .25s';
+    hint.style.opacity = '1';
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(()=>{ hint.style.transition='opacity .6s'; hint.style.opacity='0'; }, 4500);
+  }
+
+  function isPt(p){ return !!p && Number.isFinite(p.x) && Number.isFinite(p.y); }
+  function validShape(s){
+    if (!s || typeof s!=='object') return false;
+    const f = Number.isFinite;
+    switch (s.type){
+      case 'line':   return isPt(s.a) && isPt(s.b) && isPt(s.ca) && isPt(s.cb);
+      case 'circle': return isPt(s.c) && f(s.r) && s.r>=0;
+      case 'arc':    return isPt(s.c) && f(s.r) && s.r>=0 && f(s.startAngle) && f(s.sweep);
+      case 'free':   return Array.isArray(s.pts) && s.pts.every(isPt);
+      case 'text':   return isPt(s.p) && typeof s.content==='string';
+      case 'point':  return isPt(s.p);
+      case 'image':  return typeof s.id==='string' && f(s.x) && f(s.y) && f(s.w) && f(s.h) && s.w>0 && s.h>0;
+    }
+    return false;
+  }
+
+  function saveProject(){
+    if (imgEdit) finishImageEdit();          // an image still being adjusted is fixed first
+    if (shapes.length===0){ flash('No hay nada que guardar todavía.'); return; }
+    const images = {};
+    shapes.forEach(s=>{ if (s.type==='image' && typeof IMAGE_SRC[s.id]==='string') images[s.id] = IMAGE_SRC[s.id]; });
+    const project = {
+      format: JGC_FORMAT, version: JGC_VERSION, app: 'DibujoTécnicoGCJ', saved: new Date().toISOString(),
+      view: { scale:view.scale, x:view.x, y:view.y },
+      shapes: shapes.filter(s=> s.type!=='image' || images[s.id]),
+      images
+    };
+    const bytes = new TextEncoder().encode(JSON.stringify(project));
+    triggerDownload('data:application/octet-stream;base64,' + uint8ToBase64(bytes), timestampedFilename('jgc'));
+    flash('Proyecto guardado · ' + project.shapes.length + ' elementos');
+  }
+
+  function parseProject(text){
+    let d;
+    try { d = JSON.parse(text); } catch(e){ return { error:'El archivo no es un proyecto .jgc válido.' }; }
+    if (!d || d.format!==JGC_FORMAT || !Array.isArray(d.shapes)) return { error:'El archivo no es un proyecto .jgc válido.' };
+    if (Number(d.version) > JGC_VERSION) return { error:'Este proyecto se guardó con una versión más nueva de la aplicación.' };
+    return { data:d };
+  }
+  function loadImageElement(src){
+    return new Promise((resolve,reject)=>{
+      const im = new Image();
+      im.onload = ()=> resolve(im);
+      im.onerror = ()=> reject(new Error('image'));
+      im.src = src;
+    });
+  }
+  // replaces the drawing with the project's; goes into the history, so «Deshacer» brings the previous drawing back
+  async function applyProject(d){
+    const idMap = {};
+    const imgs = (d.images && typeof d.images==='object') ? d.images : {};
+    for (const oldId of Object.keys(imgs)){
+      const src = imgs[oldId];
+      if (typeof src!=='string' || !/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(src)) continue;
+      try {
+        const im = await loadImageElement(src);
+        const id = 'img'+(++imgSeq)+'_'+Date.now();     // fresh ids: never clash with pictures already in memory
+        IMAGES[id] = im; IMAGE_SRC[id] = src; idMap[oldId] = id;
+      } catch(e){}
+    }
+    let skipped = 0;
+    const out = [];
+    d.shapes.forEach(sh=>{
+      if (!validShape(sh)){ skipped++; return; }
+      if (sh.type==='image'){
+        if (!idMap[sh.id]){ skipped++; return; }
+        sh = Object.assign({}, sh, { id:idMap[sh.id] });
+      }
+      out.push(sh);
+    });
+    imgEdit = null; drag = null; compassCenter = null; rulerPoints = []; vertexPoint = null;
+    protractorState = null; parallelRef = null; parallelHover = -1; angleBase = null; hoverSnap = null;
+    shapes = out;
+    const v = d.view;
+    if (v && [v.scale,v.x,v.y].every(Number.isFinite) && v.scale>0.05 && v.scale<50) view = { scale:v.scale, x:v.x, y:v.y };
+    pushHistory();
+    updateZoomUI(); updateImgBar(); setHint(); draw();
+    flash('Proyecto abierto · ' + out.length + ' elementos' + (skipped ? ' ('+skipped+' omitidos)' : '') + ' · «Deshacer» recupera el dibujo anterior');
+  }
+  jgcFile.addEventListener('change', ()=>{
+    const f = jgcFile.files && jgcFile.files[0];
+    jgcFile.value = '';
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onerror = ()=> flash('No se pudo leer el archivo.');
+    rd.onload = ()=>{
+      const r = parseProject(String(rd.result));
+      if (r.error){ flash(r.error); return; }
+      applyProject(r.data).catch(()=> flash('No se pudo abrir el proyecto.'));
+    };
+    rd.readAsText(f);
+  });
+  document.querySelectorAll('[data-file]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const action = b.dataset.file;
+      closeAllMenus();
+      if (action==='save') saveProject();
+      else jgcFile.click();
     });
   });
 
